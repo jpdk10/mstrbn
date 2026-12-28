@@ -79,6 +79,17 @@ function crea(){
 
 // audio: brevi colpi sintetizzati
 let ac,muto=false,ultimo=0;
+// iPhone: l'audio parte solo dopo un tocco; "playback" lo fa sentire anche in modalità silenziosa
+function sblocca(){
+  try{
+    if(navigator.audioSession)navigator.audioSession.type="playback";
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    if(ac.state!=="running")ac.resume();
+    const o=ac.createBufferSource();o.buffer=ac.createBuffer(1,1,22050);o.connect(ac.destination);o.start(0);
+  }catch(e){}
+}
+document.addEventListener("touchend",sblocca,{passive:true});
+document.addEventListener("click",sblocca);
 function tono(f,d,v,tipo="triangle",ritardo=0){
   if(muto||!ac)return;const t=ac.currentTime+ritardo,o=ac.createOscillator(),a=ac.createGain();
   o.type=tipo;o.frequency.value=f;a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.001,t+d);
@@ -106,7 +117,7 @@ function fisica(){
         p.x-=nx*o;p.y-=ny*o;q.x+=nx*o;q.y+=ny*o;
         const k=(q.vx-p.vx)*nx+(q.vy-p.vy)*ny;
         if(k<0){const j=k*.85;p.vx+=j*nx;p.vy+=j*ny;q.vx-=j*nx;q.vy-=j*ny;
-          if(k<-9&&vel>.02&&performance.now()-ultimo>55){ultimo=performance.now();tono(900+frand()*900,.04,.05)}}
+          if(k<-9&&vel>.02&&performance.now()-ultimo>55){ultimo=performance.now();tono(900+frand()*900,.04,.12)}}
       }
     }
     for(const p of dentro){
@@ -196,7 +207,7 @@ function ciclo(t){
   if(fase==="gira"){
     const s=(t-t0)/1000;
     vel=s<1?.14*s:s<5?.14:Math.max(0,.14*(1-(s-5)/2));
-    if(t-colpo>750&&s<7){colpo=t;tono(62,.18,.35,"sine");tono(55,.22,.28,"sine",.2)}
+    if(t-colpo>750&&s<7){colpo=t;tono(150,.16,.5);tono(125,.2,.4,"triangle",.2)}
     if(s>=7.6){fase="esce";t0=t;vel=0}
   }
   if(fase==="esce"){
@@ -205,11 +216,11 @@ function ciclo(t){
       const q=s-n*1.8;
       if(q<0)return;
       let u=uscite[n];
-      if(!u){const p=palle[i];u=uscite[n]={p,i,x0:p.x,y0:p.y,x:p.x,y:p.y,cade:0,su:0};tono(220,.5,.08,"sine")}
+      if(!u){const p=palle[i];u=uscite[n]={p,i,x0:p.x,y0:p.y,x:p.x,y:p.y,cade:0,su:0};tono(330,.5,.2,"sine")}
       u.cade=Math.min(1,q/.8);const k=u.cade*u.cade;
       u.x=u.x0+(450-u.x0)*Math.min(1,u.cade*1.6);u.y=u.y0+(815-u.y0)*k;
       const prima=u.su;u.su=Math.min(1,Math.max(0,(q-1.1)/.9));
-      if(!prima&&u.su){tono(523,.7,.12);tono(784,.9,.1,"triangle",.12);tono(1047,1.1,.08,"triangle",.24)}
+      if(!prima&&u.su){tono(523,.7,.3);tono(784,.9,.25,"triangle",.12);tono(1047,1.1,.2,"triangle",.24)}
     });
     if(s>5){fase="fermo";apri()}
   }
@@ -218,7 +229,7 @@ function ciclo(t){
 let scelte=[];
 $("gira").onclick=()=>{
   if(fase!=="fermo")return;
-  try{ac=ac||new AudioContext();ac.resume()}catch(e){}
+  sblocca();
   const a=caso(N);let b=caso(N-1);if(b>=a)b++;
   scelte=[a,b];uscite=[];fase="gira";t0=performance.now();
   $("gira").disabled=true;$("stato").textContent="Si accende l'attesa…";
